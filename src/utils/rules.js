@@ -13,8 +13,10 @@ const DEFAULT_REFERENCE_DATE = '2026-07-16T20:00:00Z';
  * Calculates the difference in days between two dates.
  */
 export function getDaysBetween(date1, date2) {
+  if (!date1 || !date2) return 0;
   const d1 = new Date(date1);
   const d2 = new Date(date2);
+  if (isNaN(d1.getTime()) || isNaN(d2.getTime())) return 0;
   const diffTime = Math.abs(d2 - d1);
   return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 }

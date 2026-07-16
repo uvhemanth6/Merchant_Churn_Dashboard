@@ -22,8 +22,13 @@ function App() {
   const [planFilter, setPlanFilter] = useState('ALL');
   const [sortBy, setSortBy] = useState('risk_desc');
   
-  // Modal toggle state containing the merchant object to inspect
-  const [selectedMerchant, setSelectedMerchant] = useState(null);
+  // Modal toggle state containing the merchant ID to inspect
+  const [selectedMerchantId, setSelectedMerchantId] = useState(null);
+
+  // Derived merchant object from index to avoid stale references
+  const selectedMerchant = useMemo(() => {
+    return merchants.find(m => m.merchant_id === selectedMerchantId) || null;
+  }, [merchants, selectedMerchantId]);
 
   // Filter and sort evaluated merchants list
   const filteredMerchants = useMemo(() => {
@@ -80,7 +85,7 @@ function App() {
 
   // Click handler to open inspection drawer
   const handleSelectMerchant = (merchant) => {
-    setSelectedMerchant(merchant);
+    setSelectedMerchantId(merchant.merchant_id);
   };
 
   // State resolver simulator: mutates values in memory and re-evaluates risk heuristics
@@ -181,7 +186,7 @@ function App() {
         {selectedMerchant && (
           <MerchantModal 
             merchant={selectedMerchant}
-            onClose={() => setSelectedMerchant(null)}
+            onClose={() => setSelectedMerchantId(null)}
             onResolveMerchant={handleResolveMerchant}
           />
         )}

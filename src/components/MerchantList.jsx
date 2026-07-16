@@ -117,7 +117,7 @@ function MerchantList({ merchants, onSelectMerchant }) {
                         <span className="text-[10px] text-slate-500">
                           {merchant.widget_loads_30d.toLocaleString()} loads
                         </span>
-                        {delta !== 0 && (
+                        {delta !== 0 && delta !== undefined && delta !== null && !isNaN(delta) && (
                           <span className={`flex items-center text-[10px] font-bold ${
                             delta > 0 ? 'text-emerald-500' : 'text-red-500'
                           }`}>
