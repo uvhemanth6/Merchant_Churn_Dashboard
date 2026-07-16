@@ -4,10 +4,11 @@ import { evaluateMerchant } from './utils/rules';
 import KpiCards from './components/KpiCards';
 import FilterBar from './components/FilterBar';
 import MerchantList from './components/MerchantList';
+import MerchantModal from './components/MerchantModal';
 import { RefreshCw, CheckCircle2 } from 'lucide-react';
 
 function App() {
-  // Parse and evaluate all merchants with our risk rules engine
+  // Parse and evaluate all merchants with our risk rules engine on load
   const initialMerchants = useMemo(() => {
     return merchantsData.map(merchant => ({
       ...merchant,
@@ -20,6 +21,8 @@ function App() {
   const [riskFilter, setRiskFilter] = useState('ALL');
   const [planFilter, setPlanFilter] = useState('ALL');
   const [sortBy, setSortBy] = useState('risk_desc');
+  
+  // Modal toggle state containing the merchant object to inspect
   const [selectedMerchant, setSelectedMerchant] = useState(null);
 
   // Filter and sort evaluated merchants list
@@ -75,13 +78,47 @@ function App() {
     return result;
   }, [merchants, searchTerm, riskFilter, planFilter, sortBy]);
 
-  // Click handler to register selection
+  // Click handler to open inspection drawer
   const handleSelectMerchant = (merchant) => {
     setSelectedMerchant(merchant);
-    // Automatically clear notification after 4 seconds
-    setTimeout(() => {
-      setSelectedMerchant(null);
-    }, 4000);
+  };
+
+  // State resolver simulator: mutates values in memory and re-evaluates risk heuristics
+  const handleResolveMerchant = (merchantId, actionType) => {
+    setMerchants((prevMerchants) => {
+      return prevMerchants.map((merchant) => {
+        if (merchant.merchant_id === merchantId) {
+          const updatedMerchant = { ...merchant };
+          
+          // Apply state mutations representing resolution workflows
+          if (actionType === 'BILLING_OUTREACH') {
+            updatedMerchant.billing_status = 'active';
+          } else if (actionType === 'TECH_OUTREACH') {
+            updatedMerchant.widget_clicks_7d_delta = 0.05;
+            updatedMerchant.avg_widget_latency_ms = 120;
+          } else if (actionType === 'ONBOARDING_HELP') {
+            updatedMerchant.widget_loads_30d = 12000;
+            updatedMerchant.widget_clicks_30d = 500;
+          } else if (actionType === 'SUPPORT_WARP') {
+            updatedMerchant.open_tickets_count = 0;
+            updatedMerchant.longest_open_ticket_age_days = 0;
+          } else if (actionType === 'VALUE_REMINDER') {
+            updatedMerchant.last_login_date = '2026-07-16T12:00:00Z';
+          } else if (actionType === 'REACTIVATION_OUTREACH') {
+            updatedMerchant.widget_loads_30d = 15000;
+            updatedMerchant.widget_clicks_30d = 450;
+          } else if (actionType === 'UPSELL') {
+            updatedMerchant.plan_name = 'Pro';
+            updatedMerchant.mrr = 99.00;
+          }
+
+          // Trigger re-evaluation via pure rules utility
+          updatedMerchant.evaluated = evaluateMerchant(updatedMerchant);
+          return updatedMerchant;
+        }
+        return merchant;
+      });
+    });
   };
 
   return (
@@ -92,7 +129,7 @@ function App() {
         <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-900 pb-6 gap-4">
           <div>
             <div className="flex items-center gap-3">
-              <span className="h-2 w-2 rounded-full bg-indigo-500 animate-ping"></span>
+              <span className="h-2.5 w-2.5 rounded-full bg-indigo-500 animate-pulse"></span>
               <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
                 Merchant Churn Dashboard
               </h1>
@@ -104,7 +141,7 @@ function App() {
           <div className="flex items-center gap-2">
             <button 
               onClick={() => setMerchants(initialMerchants)}
-              className="bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800/80 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all"
+              className="bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800/80 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all active:scale-95"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Reset State
@@ -127,24 +164,6 @@ function App() {
           setSortBy={setSortBy}
         />
 
-        {/* Selection toast / feedback validation check */}
-        {selectedMerchant && (
-          <div className="bg-slate-900 border border-indigo-500/30 text-indigo-200 px-4 py-3 rounded-xl flex items-center justify-between text-xs shadow-lg animate-slide-up backdrop-blur-md">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-indigo-400" />
-              <span>
-                Selected <strong>{selectedMerchant.store_name}</strong>. Detail panel/action mutation workflows will run in Milestone 4.
-              </span>
-            </div>
-            <button 
-              onClick={() => setSelectedMerchant(null)}
-              className="text-slate-400 hover:text-white font-bold ml-4"
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
-
         {/* Main Merchant Table Grid */}
         <main className="space-y-2">
           <div className="flex justify-between items-center px-2">
@@ -157,6 +176,15 @@ function App() {
             onSelectMerchant={handleSelectMerchant}
           />
         </main>
+
+        {/* Details slide-over drawer modal */}
+        {selectedMerchant && (
+          <MerchantModal 
+            merchant={selectedMerchant}
+            onClose={() => setSelectedMerchant(null)}
+            onResolveMerchant={handleResolveMerchant}
+          />
+        )}
 
       </div>
     </div>
